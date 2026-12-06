@@ -1,0 +1,74 @@
+name: Build Media Bridge IPA
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "media-bridge-v*"
+    paths:
+      - "ios/FuckOSMediaBridge/**"
+      - ".github/workflows/build-media-bridge-ipa.yml"
+  pull_request:
+    paths:
+      - "ios/FuckOSMediaBridge/**"
+      - ".github/workflows/build-media-bridge-ipa.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: media-bridge-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-unsigned-ipa:
+    name: Build unsigned IPA
+    runs-on: macos-15-intel
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode_16.4.app/Contents/Developer 2>/dev/null || true
+          xcodebuild -version
+          swift --version
+
+      - name: Install XcodeGen
+        run: |
+          brew install xcodegen
+          xcodegen --version
+
+      - name: Build and package unsigned IPA
+        run: bash ios/FuckOSMediaBridge/scripts/build-unsigned-ipa.sh
+
+      - name: Show package contents
+        run: |
+          ls -lh ios/FuckOSMediaBridge/output
+          cat ios/FuckOSMediaBridge/output/*.sha256
+          unzip -l ios/FuckOSMediaBridge/output/*.ipa | head -80
+          /usr/libexec/PlistBuddy -c 'Print :UIFileSharingEnabled' ios/FuckOSMediaBridge/build/DerivedData/Build/Products/Release-iphoneos/FuckOSMediaBridge.app/Info.plist | grep -qx true
+          /usr/libexec/PlistBuddy -c 'Print :NSPhotoLibraryUsageDescription' ios/FuckOSMediaBridge/build/DerivedData/Build/Products/Release-iphoneos/FuckOSMediaBridge.app/Info.plist | grep -q 'FuckOS'
+          /usr/libexec/PlistBuddy -c 'Print :NSPhotoLibraryAddUsageDescription' ios/FuckOSMediaBridge/build/DerivedData/Build/Products/Release-iphoneos/FuckOSMediaBridge.app/Info.plist | grep -q 'FuckOS'
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FuckOSMediaBridge-unsigned-ipa
+          path: |
+            ios/FuckOSMediaBridge/output/*.ipa
+            ios/FuckOSMediaBridge/output/*.sha256
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Attach IPA to tagged release
+        if: startsWith(github.ref, 'refs/tags/media-bridge-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            ios/FuckOSMediaBridge/output/*.ipa
+            ios/FuckOSMediaBridge/output/*.sha256
+          generate_release_notes: true
+

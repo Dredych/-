@@ -1,0 +1,29 @@
+name: FuckOSMediaBridge
+options:
+  bundleIdPrefix: com.fuckos
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    DEVELOPMENT_TEAM: ""
+targets:
+  FuckOSMediaBridge:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+    info:
+      path: Sources/Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.fuckos.MediaBridge
+        PRODUCT_NAME: FuckOSMediaBridge
+        MARKETING_VERSION: 1.2.0
+        CURRENT_PROJECT_VERSION: 4
+        TARGETED_DEVICE_FAMILY: "1"
+        SUPPORTS_MACCATALYST: false
+        CODE_SIGN_STYLE: Automatic
+    dependencies:
+      - sdk: Photos.framework
+
